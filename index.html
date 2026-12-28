@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aurelia Grand — Interactive Thali Builder</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --sage: #d8dfd8;
+      --cream: #f7f4ec;
+      --ink: #1e2420;
+      --brass: #a37c36;
+      --brass-soft: #cbb076;
+    }
+    body {
+      background: var(--cream);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    .font-serif-editorial {
+      font-family: 'Cormorant Garamond', serif;
+    }
+    .platter-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+    }
+    .slot-node {
+      position: absolute;
+      width: 19%;
+      aspect-ratio: 1 / 1;
+      transform: translate(-50%, -50%);
+      border-radius: 9999px;
+      overflow: hidden;
+      border: 2px solid var(--brass);
+      background: rgba(247, 244, 236, 0.85);
+      box-shadow: 0 6px 18px rgba(30, 36, 32, 0.16);
+      transition: transform 0.2s ease;
+    }
+    .slot-0 { top: 27%; left: 50%; }
+    .slot-1 { top: 34%; left: 73%; }
+    .slot-2 { top: 58%; left: 78%; }
+    .slot-3 { top: 75%; left: 61%; }
+    .slot-4 { top: 75%; left: 39%; }
+    .slot-5 { top: 58%; left: 22%; }
+    .slot-6 { top: 34%; left: 27%; }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <header class="border-b border-[#cbb076]/40 bg-[#f7f4ec]">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
+      <div>
+        <p class="text-xs uppercase tracking-[0.28em] text-[#a37c36]">Atelier Dining</p>
+        <h1 class="font-serif-editorial text-3xl font-semibold tracking-wide">Aurelia Grand</h1>
+      </div>
+      <div class="text-right">
+        <p class="text-xs uppercase tracking-[0.2em] text-[#556159]">Total Bill</p>
+        <p id="headerTotal" class="font-serif-editorial text-2xl font-semibold text-[#a37c36]">INR 0</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto grid max-w-6xl gap-10 px-6 py-10 lg:grid-cols-12">
+    <section class="lg:col-span-5">
+      <div class="rounded-2xl border border-[#cbb076]/45 bg-[#d8dfd8]/55 p-6">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="font-serif-editorial text-2xl font-semibold">Your Thali Platter</h2>
+          <button id="resetBtn" type="button" class="rounded-full border border-[#a37c36] px-3.5 py-1 text-xs uppercase tracking-widest text-[#1e2420] hover:bg-[#a37c36] hover:text-[#f7f4ec]">
+            Reset
+          </button>
+        </div>
+
+        <div class="platter-wrap">
+          <img src="./assets/thali-plate.webp" alt="Aurelia Grand Empty Thali" class="h-full w-full rounded-full object-cover" />
+          <div id="platterSlots"></div>
+        </div>
+
+        <div class="mt-6 space-y-2 border-t border-[#a37c36]/30 pt-4 text-sm">
+          <div class="flex justify-between">
+            <span class="text-[#4a544d]">Selected Courses</span>
+            <span id="selectedCount" class="font-medium">0 / 7</span>
+          </div>
+          <div class="flex justify-between text-base font-semibold">
+            <span>Grand Total</span>
+            <span id="billTotal" class="text-[#a37c36]">INR 0</span>
+          </div>
+        </div>
+
+        <div class="mt-6 space-y-3">
+          <p class="text-xs uppercase tracking-[0.2em] text-[#4a544d]">Payment Method</p>
+          <div class="grid grid-cols-2 gap-3">
+            <button type="button" data-pay="PhonePe" class="pay-btn rounded-xl border border-[#a37c36] bg-[#a37c36] py-2.5 text-sm font-medium text-[#f7f4ec]">
+              PhonePe UPI
+            </button>
+            <button type="button" data-pay="Cash" class="pay-btn rounded-xl border border-[#a37c36] bg-transparent py-2.5 text-sm font-medium text-[#1e2420]">
+              Cash
+            </button>
+          </div>
+
+          <a id="phonepeLink" href="#" class="block w-full rounded-xl border border-[#a37c36] py-2.5 text-center text-xs uppercase tracking-[0.18em] text-[#a37c36] hover:bg-[#a37c36]/10">
+            Open PhonePe Intent (8983893237)
+          </a>
+
+          <button id="confirmOrderBtn" type="button" class="w-full rounded-xl bg-[#1e2420] py-3.5 text-sm font-medium uppercase tracking-[0.2em] text-[#f7f4ec] hover:bg-[#2f3832]">
+            Confirm Order
+          </button>
+        </div>
+
+        <div id="orderStatus" class="mt-4 hidden rounded-xl border border-[#a37c36]/50 bg-[#f7f4ec] p-4 text-sm"></div>
+      </div>
+    </section>
+
+    <section class="space-y-8 lg:col-span-7" id="courseCatalog"></section>
+  </main>
+
+  <script>
+    const MERCHANT_UPI = "8983893237";
+    const MERCHANT_NAME = "Aurelia Grand";
+
+    const COURSES = [
+      {
+        id: "rice",
+        label: "Rice",
+        slot: 0,
+        items: [
+          { id: "rice-1", name: "Saffron Jeera Pulao", price: 110, img: "./assets/rice-1.webp" },
+          { id: "rice-2", name: "Smoked Dum Basmati", price: 130, img: "./assets/rice-2.webp" },
+          { id: "rice-3", name: "Ghee Mint Rice", price: 120, img: "./assets/rice-3.webp" }
+        ]
+      },
+      {
+        id: "curry",
+        label: "Curry",
+        slot: 1,
+        items: [
+          { id: "curry-1", name: "Malabar Coconut Curry", price: 180, img: "./assets/curry-1.webp" },
+          { id: "curry-2", name: "Paneer Makhani Velvety", price: 210, img: "./assets/curry-2.webp" },
+          { id: "curry-3", name: "Royal Butter Masala", price: 220, img: "./assets/curry-3.webp" },
+          { id: "curry-4", name: "Mughlai Korma", price: 200, img: "./assets/curry-4.webp" }
+        ]
+      },
+      {
+        id: "veg",
+        label: "Veggies",
+        slot: 2,
+        items: [
+          { id: "veg-1", name: "Bharwan Baingan", price: 150, img: "./assets/veg-1.webp" },
+          { id: "veg-2", name: "Subz Diwani Handi", price: 170, img: "./assets/veg-2.webp" },
+          { id: "veg-3", name: "Charred Bhindi Masala", price: 145, img: "./assets/veg-3.webp" },
+          { id: "veg-4", name: "Methi Malai Mutter", price: 165, img: "./assets/veg-4.webp" }
+        ]
+      },
+      {
+        id: "dal",
+        label: "Dal",
+        slot: 3,
+        items: [
+          { id: "dal-1", name: "Tadka Yellow Dal", price: 125, img: "./assets/dal-1.webp" },
+          { id: "dal-2", name: "Panchmel Dal", price: 140, img: "./assets/dal-2.webp" },
+          { id: "dal-3", name: "Slow-Simmered Dal Makhani", price: 175, img: "./assets/dal-3.webp" }
+        ]
+      },
+      {
+        id: "dip",
+        label: "Dip",
+        slot: 4,
+        items: [
+          { id: "dip-1", name: "Roasted Garlic Mint Chutney", price: 55, img: "./assets/dip-1.webp" },
+          { id: "dip-2", name: "Tamarind Date Glaze", price: 60, img: "./assets/dip-2.webp" },
+          { id: "dip-3", name: "Smoked Tomato Raita", price: 75, img: "./assets/dip-3.webp" }
+        ]
+      },
+      {
+        id: "side",
+        label: "Side",
+        slot: 5,
+        items: [
+          { id: "side-1", name: "Pickled Pearl Onions", price: 50, img: "./assets/side-1.webp" },
+          { id: "side-2", name: "Crisp Papadum Basket", price: 65, img: "./assets/side-2.webp" },
+          { id: "side-3", name: "Kachumber Salad", price: 70, img: "./assets/side-3.webp" }
+        ]
+      },
+      {
+        id: "snack",
+        label: "Snack",
+        slot: 6,
+        items: [
+          { id: "snack-1", name: "Crisp Sabudana Vada", price: 115, img: "./assets/snack-1.webp" },
+          { id: "snack-2", name: "Masala Khandvi Rolls", price: 125, img: "./assets/snack-2.webp" },
+          { id: "snack-3", name: "Paneer Tikka Skewers", price: 190, img: "./assets/snack-3.webp" }
+        ]
+      }
+    ];
+
+    const state = {
+      selections: {},
+      payment: "PhonePe"
+    };
+
+    function getTotal() {
+      return Object.values(state.selections).reduce((sum, item) => sum + item.price, 0);
+    }
+
+    function updateUpiLink() {
+      const amount = getTotal();
+      const params = new URLSearchParams({
+        pa: MERCHANT_UPI,
+        pn: MERCHANT_NAME,
+        am: amount > 0 ? amount.toFixed(2) : "0.00",
+        cu: "INR"
+      });
+      document.getElementById("phonepeLink").href = `upi://pay?${params.toString()}`;
+    }
+
+    function renderSlots() {
+      const wrap = document.getElementById("platterSlots");
+      wrap.innerHTML = "";
+      COURSES.forEach((course) => {
+        const picked = state.selections[course.id];
+        const div = document.createElement("div");
+        div.className = `slot-node slot-${course.slot}`;
+        if (picked) {
+          div.innerHTML = `<img src="${picked.img}" alt="${picked.name}" class="h-full w-full object-cover" />`;
+        } else {
+          div.innerHTML = `<div class="flex h-full w-full items-center justify-center text-[10px] uppercase tracking-wider text-[#556159]">${course.label}</div>`;
+        }
+        wrap.appendChild(div);
+      });
+    }
+
+    function renderCatalog() {
+      const root = document.getElementById("courseCatalog");
+      root.innerHTML = "";
+      COURSES.forEach((course) => {
+        const section = document.createElement("div");
+        section.className = "rounded-2xl border border-[#cbb076]/35 bg-[#f7f4ec] p-5";
+        const current = state.selections[course.id]?.id;
+
+        section.innerHTML = `
+          <div class="mb-4 flex items-center justify-between border-b border-[#cbb076]/30 pb-2">
+            <h3 class="font-serif-editorial text-2xl font-semibold">${course.label}</h3>
+            <span class="text-xs uppercase tracking-widest text-[#a37c36]">Select 1</span>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            ${course.items.map((item) => {
+              const active = current === item.id;
+              return `
+                <button type="button" data-course="${course.id}" data-item="${item.id}"
+                  class="dish-btn flex items-center gap-4 rounded-xl border p-3 text-left transition ${
+                    active
+                      ? "border-[#a37c36] bg-[#d8dfd8]/60"
+                      : "border-[#cbb076]/30 hover:border-[#a37c36]"
+                  }">
+                  <img src="${item.img}" alt="${item.name}" class="h-16 w-16 shrink-0 rounded-full object-cover border border-[#cbb076]/60" />
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate font-medium text-[#1e2420]">${item.name}</p>
+                    <p class="text-sm text-[#a37c36]">INR ${item.price}</p>
+                  </div>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `;
+        root.appendChild(section);
+      });
+
+      document.querySelectorAll(".dish-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const courseId = btn.dataset.course;
+          const itemId = btn.dataset.item;
+          const course = COURSES.find((c) => c.id === courseId);
+          const item = course.items.find((i) => i.id === itemId);
+          if (state.selections[courseId]?.id === itemId) {
+            delete state.selections[courseId];
+          } else {
+            state.selections[courseId] = item;
+          }
+          syncUI();
+        });
+      });
+    }
+
+    function syncUI() {
+      const total = getTotal();
+      const count = Object.keys(state.selections).length;
+      document.getElementById("headerTotal").textContent = `INR ${total}`;
+      document.getElementById("billTotal").textContent = `INR ${total}`;
+      document.getElementById("selectedCount").textContent = `${count} / 7`;
+      updateUpiLink();
+      renderSlots();
+      renderCatalog();
+    }
+
+    document.querySelectorAll(".pay-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.payment = btn.dataset.pay;
+        document.querySelectorAll(".pay-btn").forEach((b) => {
+          const selected = b.dataset.pay === state.payment;
+          b.className = selected
+            ? "pay-btn rounded-xl border border-[#a37c36] bg-[#a37c36] py-2.5 text-sm font-medium text-[#f7f4ec]"
+            : "pay-btn rounded-xl border border-[#a37c36] bg-transparent py-2.5 text-sm font-medium text-[#1e2420]";
+        });
+      });
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state.selections = {};
+      document.getElementById("orderStatus").classList.add("hidden");
+      syncUI();
+    });
+
+    document.getElementById("confirmOrderBtn").addEventListener("click", () => {
+      const items = Object.values(state.selections);
+      const statusBox = document.getElementById("orderStatus");
+      if (items.length === 0) {
+        statusBox.textContent = "Please select at least one dish to build your thali.";
+        statusBox.classList.remove("hidden");
+        return;
+      }
+      const total = getTotal();
+      const summary = `Aurelia Grand order confirmed for INR ${total} via ${state.payment}.`;
+      statusBox.innerHTML = `
+        <p class="font-semibold text-[#1e2420]">Order Confirmed</p>
+        <p class="mt-1 text-[#4a544d]">${items.length} dishes · Total INR ${total} · ${state.payment}</p>
+      `;
+      statusBox.classList.remove("hidden");
+
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(summary);
+        utter.lang = "en-IN";
+        window.speechSynthesis.speak(utter);
+      }
+    });
+
+    syncUI();
+  </script>
+</body>
+</html>
